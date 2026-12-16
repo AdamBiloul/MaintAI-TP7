@@ -116,23 +116,64 @@ Aucune exécution de ce workflow ne sera déclenchée car GitHub Actions recherc
 Trois lignes de `docker compose logs api` :
 
 ```
-(collez ici)
+api-1 | 2026-12-16 17:38:13,895 INFO POST /v1/predict 200 1.3 ms
+api-1 | 2026-12-16 17:38:13,897 INFO POST /v1/predict 200 1.3 ms
+api-1 | 2026-12-16 17:39:07,983 INFO GET /stats 200 0.9 ms
 ```
 
 Réponse de `GET /stats` après vos essais :
 
-```
-(collez ici)
+```json
+{
+    "requests": 101,
+    "errors": 0,
+    "mean_latency_ms": 1.7,
+    "by_status": {
+        "200": 101
+    }
+}
 ```
 
-| Relevés envoyés | Commande | Sortie de `python -m maintai.drift` (variable, écart) | Code de sortie |
+L'API a traité 101 requêtes avec succès, sans erreur serveur,
+avec une latence moyenne de 1,7 ms.
+
+### Détection de dérive
+
+| Relevés envoyés | Commande | Sortie de python -m maintai.drift | Code de sortie |
 |---|---|---|---|
-| normaux | `simulate --key ...` | | |
-| puis plus chauds | `simulate --key ... --hotter 15 --seed 2` | | |
+| Normaux | `python -m maintai.simulate --key "$MAINTAI_API_KEY"` | temperature_c = 0.02, vibration_mm_s = 0.06, load_pct = 0.02, runtime_hours = 0.12. Pas de dérive. | 0 |
+| Puis plus chauds | `python -m maintai.simulate --key "$MAINTAI_API_KEY" --hotter 15 --seed 2` | temperature_c = 0.76 (DÉRIVE), vibration_mm_s = 0.03, load_pct = 0.04, runtime_hours = 0.13. | 1 |
 
-Le run de la pull request après le sprint 2 : lien, durée, résultat.
+### Interprétation
 
-…
+Lors de la première simulation, 50 relevés normaux ont été
+envoyés à l'API et 10 alertes ont été générées. Aucune dérive
+n'a été détectée.
+
+Lors de la deuxième simulation, 50 relevés supplémentaires
+avec une augmentation de 15 °C ont été envoyés, générant
+19 alertes.
+
+Les 100 relevés cumulés ont été comparés aux 5 000 relevés
+d'entraînement. La température présente un écart de 0,76,
+supérieur au seuil fixé à 0,5. Une dérive est donc détectée
+uniquement sur cette variable.
+
+Le code de sortie 1 permet de signaler automatiquement
+cette dérive. Il faut vérifier les capteurs et envisager
+un réentraînement du modèle si nécessaire.
+
+### Le run de la pull request après le Sprint 2
+
+- Lien : [GitHub Actions - Run 4](https://github.com/AdamBiloul/MaintAI-TP7/actions/runs/49857364437)
+- Durée estimée : 2 min 22 s
+- Résultat : Success
+- Tests : 50 passed, 4 warnings in 11.63s
+- Job test : réussi
+- Job image : réussi
+- Artefact généré : maintai-modele
+
+---
 
 ## 4. Sprint 3 : publier et déployer
 
