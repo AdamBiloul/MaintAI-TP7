@@ -394,11 +394,27 @@ ceux-ci deviennent disponibles.
 
 ## 8. Le rendu Git
 
-- Lien de la pull request : …
-- La CI est verte sur la pull request : oui / non
-- Le tag `tp7` existe sur GitHub : oui / non
-- `git status` avant le commit : `.env`, `models/`, `logs/` ou `data/*.csv` apparaissaient-ils ? oui / non
+- Dépôt GitHub : [MaintAI-TP7](https://github.com/AdamBiloul/MaintAI-TP7)
+- Lien de la pull request : [Pull request 3](https://github.com/AdamBiloul/MaintAI-TP7/pull/3)
+- La CI est verte sur la pull request : oui
+- Tag final prévu après fusion : `tp7`
+- Avant le commit, les fichiers `.env`, `models/`, `logs/` et `data/*.csv` apparaissaient-ils dans git status ? Non.
+
+Les fichiers sensibles et les données générées sont exclus
+du dépôt grâce au fichier .gitignore.
 
 ## 9. Ce qui reste flou
 
-…
+Ce TP m'a permis de comprendre les différentes étapes
+de l'intégration continue, de la surveillance et du
+déploiement d'une application de machine learning.
+
+Un point que je souhaiterais approfondir concerne le choix
+du seuil de détection de dérive. Dans ce TP, le seuil est
+fixé à 0,5 écart-type. Dans un environnement réel, il serait
+intéressant de déterminer comment adapter ce seuil aux
+différents capteurs afin de limiter les fausses alertes.
+
+Je souhaiterais également approfondir l'automatisation
+du réentraînement lorsqu'une dérive persistante est détectée,
+avec une validation du nouveau modèle avant sa mise en production.
