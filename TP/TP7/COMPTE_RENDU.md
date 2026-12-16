@@ -1,6 +1,6 @@
 # Compte rendu · TP7 : intégration continue, surveillance et déploiement
 
-**Groupe :** …  ·  **Membres :** …  ·  **Date :** …
+**Groupe :** G1  ·  **Membres :** Adam Biloul  ·  **Date :** 16/12/2026
 
 > Remplissez chaque partie dans ce fichier, puis rendez-le avec la pull request du TP7.
 > Collez les sorties du terminal entre les lignes ``` (trois accents graves).
@@ -11,12 +11,12 @@
 
 Où se trouve votre fichier `ci.yml` dans le dépôt (chemin complet depuis la racine) ?
 
-…
+`.github/workflows/ci.yml`
 
 Dernière ligne de `python -m pytest` après la mise en place :
 
 ```
-(collez ici)
+8 failed, 42 passed, 4 warnings in 31.74s
 ```
 
 ## 2. Sprint 1 : le fichier ci.yml
@@ -24,26 +24,92 @@ Dernière ligne de `python -m pytest` après la mise en place :
 Votre fichier `ci.yml` (les deux jobs) :
 
 ```yaml
-(collez ici)
+name: ci
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+defaults:
+  run:
+    working-directory: TP/TP7
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: TP/TP7/requirements.txt
+
+      - run: pip install -r requirements.txt
+      - run: pip install -e .
+      - run: ruff check maintai tests ui
+      - run: python -m maintai.dataset
+      - run: python -m maintai.train
+      - run: python -m pytest
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: maintai-modele
+          path: |
+            TP/TP7/models/
+            TP/TP7/data/sensors.csv
+
+  image:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - run: docker build -t maintai:ci .
+
+      - name: Publier l'image (tags v* seulement)
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/maintai:${GITHUB_REF_NAME}
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker tag maintai:ci "$IMAGE"
+          docker push "$IMAGE"
+          echo "Image publiée : $IMAGE"
 ```
 
 Le premier run de la pull request :
 
 | Question | Réponse |
 |---|---|
-| lien du run (onglet Actions) | |
-| durée | |
-| étape en échec | |
-| étapes et job « skipped » | |
-| tests en échec (journal de l'étape rouge) | |
+| lien du run (onglet Actions) | [Premier run](https://github.com/AdamBiloul/MaintAI-TP7/actions/runs/49846275015) |
+| durée | 1 min 34 s |
+| étape en échec | Run python -m pytest |
+| étapes et job « skipped » | actions/upload-artifact@v6, Post Run actions/setup-python@v6 et job image |
+| tests en échec | 5 failed, 45 passed, 4 warnings in 14.55s |
+
+Les cinq tests en échec sont :
+
+- test_each_request_is_logged_with_its_status_and_duration
+- test_stats_count_requests_and_server_errors
+- test_each_prediction_is_written_to_the_log
+- test_hotter_machines_drift_on_temperature_only
+- test_drift_command_exit_code
+
+Ces erreurs concernent les fonctionnalités de monitoring du Sprint 2.
+Le job image est ignoré car il dépend du succès du job test grâce à needs: test.
 
 **Piège.** Avec `ci.yml` resté dans `TP/TP7/.github/workflows/`, que montre l'onglet Actions ? Pourquoi ?
 
-…
+Aucune exécution de ce workflow ne sera déclenchée car GitHub Actions recherche les workflows dans le dossier .github/workflows situé à la racine du dépôt.
 
-Pourquoi ne faut-il pas fusionner une pull request rouge ?
-
-…
+---
 
 ## 3. Sprint 2 : surveiller
 
